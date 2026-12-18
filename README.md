@@ -1,7 +1,5 @@
 # Alicia — Welcome
 
-An interactive welcome page with an animated image background and a camera-based introduction.
-
 ## Run locally in VS Code
 ES modules require an HTTP server; do not open `index.html` directly from disk.
 1. Install the **Live Server** extension.
