@@ -1,25 +1,6 @@
 import { startCamera, stopCamera, createFaceDetector, watchPresence } from './camera.js';
 import { AsciiRenderer } from './ascii.js';
 import { createScene } from './scene3d.js';
-import { fetchAllRepos, renderProjects, renderSkills } from './github.js';
-
-// ✧ Textes modifiables : n'ajoute que ce que tu veux partager.
-const CONFIG = {
-  user: 'envlly',
-  profileUrl: 'https://github.com/envlly',
-  about: [
-    'Écris ici ta présentation : modifie CONFIG.about dans js/main.js.',
-    'Ajoute ton parcours, tes centres d’intérêt ou tes outils favoris, uniquement ce que tu souhaites montrer.',
-  ],
-  contact: {
-    note: 'Pour l’instant, le plus simple pour me joindre est GitHub. Tu peux ajouter ton e-mail dans CONFIG.contact.email.',
-    email: '',
-  },
-  featured: {
-    'lilies-flowers-project-ascii-art': 'https://envlly.github.io/lilies-flowers-project-ascii-art/',
-    'projet-parcoursup': 'https://envlly.github.io/projet-parcoursup/',
-  },
-};
 
 const $ = (id) => document.getElementById(id);
 const on = (id, type, fn) => $(id)?.addEventListener(type, fn);
@@ -43,28 +24,6 @@ const restoreHalo = () => halo?.classList.remove('is-dimmed');
 window.addEventListener('pointerup', restoreHalo);
 window.addEventListener('pointercancel', restoreHalo);
 window.addEventListener('blur', restoreHalo);
-
-/* ---------- Apparition au scroll + parallaxe ---------- */
-const revealObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    entry.target.classList.add('in');
-    revealObserver.unobserve(entry.target);
-  }
-}, { threshold: 0.12 });
-const observeReveals = () => document.querySelectorAll('.reveal:not(.in)').forEach((n) => revealObserver.observe(n));
-
-if (!reduced) {
-  let ticking = false;
-  window.addEventListener('scroll', () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      document.documentElement.style.setProperty('--sy', window.scrollY);
-      ticking = false;
-    });
-  }, { passive: true });
-}
 
 /* ---------- Intro : caméra → présence → ASCII → continuer ---------- */
 let ascii = null;
@@ -157,7 +116,6 @@ function enterSite() {
   document.body.classList.add('in-site');
   requestAnimationFrame(() => {
     $('site').classList.add('visible');
-    observeReveals();
   });
   setTimeout(() => { $('intro').hidden = true; }, 1100);
 }
@@ -181,69 +139,3 @@ on('stopBtn', 'click', onStopClick);
 on('enterBtn', 'click', enterSite);
 on('enterBtn', 'pointerenter', () => sparkle($('enterBtn')));
 window.addEventListener('pagehide', haltCamera);
-
-/* ---------- Contenu configurable ---------- */
-$('aboutBody').replaceChildren(...CONFIG.about.map((text) => {
-  const p = document.createElement('p');
-  p.textContent = text;
-  return p;
-}));
-$('contactNote').textContent = CONFIG.contact.note;
-const email = CONFIG.contact.email.trim();
-if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-  const a = document.createElement('a');
-  a.className = 'btn ghost';
-  a.href = `mailto:${email}`;
-  a.textContent = email;
-  $('contactLinks').append(a);
-}
-on('copyBtn', 'click', async () => {
-  try {
-    await navigator.clipboard.writeText(CONFIG.profileUrl);
-    $('copyMsg').textContent = 'Lien copié ✧';
-  } catch {
-    $('copyMsg').textContent = `Copie impossible, voici le lien : ${CONFIG.profileUrl}`;
-  }
-});
-
-/* ---------- Projets GitHub ---------- */
-let repos = [];
-let filter = 'ALL';
-
-function drawProjects() {
-  const shown = renderProjects($('projGrid'), repos, { filter, sort: $('sortSel').value, featured: CONFIG.featured });
-  $('projStatus').textContent = repos.length && !shown ? 'Aucun projet ne correspond à ce filtre.' : '';
-  observeReveals();
-}
-
-async function loadProjects() {
-  $('projStatus').textContent = 'Chargement des projets…';
-  try {
-    repos = await fetchAllRepos(CONFIG.user);
-    if (!repos.length) $('projStatus').textContent = 'Aucun projet public trouvé.';
-    else drawProjects();
-    renderSkills($('skillGrid'), repos);
-    observeReveals();
-  } catch (err) {
-    $('projStatus').textContent = `Impossible de charger les projets : ${err.message}. Recharge la page pour réessayer.`;
-    $('skillGrid').textContent = 'Compétences indisponibles : l’API GitHub ne répond pas.';
-  }
-}
-
-document.querySelectorAll('[data-filter]').forEach((button) => {
-  button.addEventListener('click', () => {
-    filter = button.dataset.filter;
-    document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-    drawProjects();
-  });
-});
-on('sortSel', 'change', drawProjects);
-$('projGrid').addEventListener('pointermove', (e) => {
-  const card = e.target.closest?.('.card');
-  if (!card) return;
-  const rect = card.getBoundingClientRect();
-  card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-  card.style.setProperty('--my', `${e.clientY - rect.top}px`);
-});
-
-loadProjects();
