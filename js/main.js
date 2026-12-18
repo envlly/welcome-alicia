@@ -36,6 +36,13 @@ window.addEventListener('pointermove', (e) => {
   halo.style.opacity = '1';
   halo.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
 }, { passive: true });
+document.addEventListener('pointerdown', (e) => {
+  if (e.target instanceof Element && e.target.closest('button, a.btn')) halo?.classList.add('is-dimmed');
+});
+const restoreHalo = () => halo?.classList.remove('is-dimmed');
+window.addEventListener('pointerup', restoreHalo);
+window.addEventListener('pointercancel', restoreHalo);
+window.addEventListener('blur', restoreHalo);
 
 /* ---------- Apparition au scroll + parallaxe ---------- */
 const revealObserver = new IntersectionObserver((entries) => {
