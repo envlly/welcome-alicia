@@ -1,9 +1,28 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-/** Environnement ciel + prairie : donne leurs reflets bleus et verts au chrome et au verre. */
+function canvasTex(w, h, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const blob = (g, x, y, r, rgb, a) => {
+  const gr = g.createRadialGradient(x, y, 2, x, y, r);
+  gr.addColorStop(0, `rgba(${rgb},${a})`);
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+};
+
+/** Reflets ciel bleu + prairie pour le chrome et le verre. */
 function skyEnvironment(renderer) {
   const env = new THREE.Scene();
   const geo = new THREE.SphereGeometry(50, 32, 16);
@@ -28,18 +47,25 @@ function skyEnvironment(renderer) {
   return new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
 }
 
-function softTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const g = canvas.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grad.addColorStop(0, 'rgba(255,255,255,.95)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+/** Étoile chromée à longues pointes courbes (comme la référence). */
+function spikyStarGeometry() {
+  let geo = new THREE.SphereGeometry(1, 128, 96);
+  geo.deleteAttribute('uv');
+  geo.deleteAttribute('normal');
+  geo = mergeVertices(geo);
+  const dirs = [[0, 1, 0.15], [1, 0.25, 0], [-0.9, 0.35, 0.5], [0.3, -0.8, 0.6], [-0.4, -0.6, -0.7], [0.6, 0.3, -0.85], [0.1, 0.2, 1], [-0.2, 0.9, -0.5]].map((d) => new THREE.Vector3(...d).normalize());
+  const lens = [2.2, 1.8, 1.9, 1.6, 1.7, 1.5, 1.9, 1.4];
+  const p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    let r = 0.32;
+    dirs.forEach((d, k) => { r += lens[k] * Math.max(0, v.dot(d)) ** 40; });
+    v.multiplyScalar(r);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function makeFish() {
@@ -66,88 +92,107 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
 
   const scene = new THREE.Scene();
   scene.environment = skyEnvironment(renderer);
+  scene.background = canvasTex(4, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    [[0, '#0a4fd0'], [0.5, '#2f8df0'], [0.8, '#a9dcff'], [1, '#e8f8ff']].forEach(([s, col]) => gr.addColorStop(s, col));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  });
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
   camera.position.set(0, 0, 9);
 
   scene.add(new THREE.HemisphereLight(0xcfeeff, 0x6fd23c, 1));
+  const sunLight = new THREE.DirectionalLight(0xfff3d0, 2.2);
+  sunLight.position.set(6, 8, 6);
   const cursorLight = new THREE.PointLight(0xffffff, 70, 30); // suit la souris
-  const rimA = new THREE.PointLight(0x9fe8ff, 35, 40);
-  rimA.position.set(-8, 4, 2);
-  const rimB = new THREE.PointLight(0xfff1a8, 35, 40);
-  rimB.position.set(8, -2, 3);
-  scene.add(cursorLight, rimA, rimB);
+  scene.add(sunLight, cursorLight);
 
-  // Prairie : deux collines vertes brillantes
-  const hill = (color, r, sx, sy, sz, x, y, z) => {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(r, 48, 24),
-      new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, clearcoat: 0.4 }),
-    );
+  // Collines style Bliss (dégradé d'herbe)
+  const hill = (r, sx, sy, sz, x, y, z, top, base) => {
+    const geo = new THREE.SphereGeometry(r, 64, 32);
+    const p = geo.attributes.position;
+    const cols = new Float32Array(p.count * 3);
+    const a = new THREE.Color(top);
+    const b = new THREE.Color(base);
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) c.copy(b).lerp(a, Math.min(1, Math.max(0, p.getY(i) / r))).toArray(cols, i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
     mesh.scale.set(sx, sy, sz);
     mesh.position.set(x, y, z);
     scene.add(mesh);
   };
-  hill(0x58c92e, 14, 1.6, 0.32, 0.6, -4, -7.2, -4);
-  hill(0x7fdc5a, 12, 1.4, 0.3, 0.6, 9, -8, -7);
+  hill(14, 1.7, 0.33, 0.55, -3, -5.6, -7, 0x7be02a, 0x2b8f12);
+  hill(12, 1.5, 0.3, 0.5, 10, -5.6, -10, 0x5cc21f, 0x1f7a10);
 
-  // Arc-en-ciel
-  const rainbowGeo = new THREE.TorusGeometry(12, 0.35, 8, 72, Math.PI);
-  const rp = rainbowGeo.attributes.position;
-  const rc = new Float32Array(rp.count * 3);
-  const col = new THREE.Color();
-  for (let i = 0; i < rp.count; i++) {
-    const d = Math.hypot(rp.getX(i), rp.getY(i));
-    col.setHSL(1 - Math.min(1, Math.max(0, (d - 11.65) / 0.7)) * 0.75, 0.9, 0.65).toArray(rc, i * 3);
-  }
-  rainbowGeo.setAttribute('color', new THREE.BufferAttribute(rc, 3));
-  const rainbow = new THREE.Mesh(rainbowGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }));
-  rainbow.position.set(2, -4, -15);
-  scene.add(rainbow);
+  // Eau avec vagues
+  const waterGeo = new THREE.PlaneGeometry(50, 22, 60, 26).rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({ color: 0x19b4ff, transparent: true, opacity: 0.88, roughness: 0.06, clearcoat: 1, envMapIntensity: 1.4 }));
+  water.position.set(0, -2.5, -2);
+  scene.add(water);
+  const wp = waterGeo.attributes.position;
+  const wx = Float32Array.from({ length: wp.count }, (_, i) => wp.getX(i));
+  const wz = Float32Array.from({ length: wp.count }, (_, i) => wp.getZ(i));
 
-  // Soleil et nuages (sprites doux)
-  const soft = softTexture();
+  // Soleil et nuages
+  const soft = canvasTex(128, 128, (g) => blob(g, 64, 64, 62, '255,255,255', 0.95));
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xfff3b0, blending: THREE.AdditiveBlending, depthWrite: false }));
   sunGlow.position.set(7, 6, -14);
   sunGlow.scale.setScalar(16);
   scene.add(sunGlow);
-  const cloudMat = new THREE.SpriteMaterial({ map: soft, transparent: true, opacity: 0.9, depthWrite: false });
+  const cloudMat = new THREE.SpriteMaterial({ map: soft, transparent: true, opacity: 0.85, depthWrite: false });
   const clouds = [];
-  for (let i = 0; i < (small ? 5 : 8); i++) {
+  for (let i = 0; i < (small ? 6 : 10); i++) {
     const cloud = new THREE.Group();
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 5; k++) {
       const puff = new THREE.Sprite(cloudMat);
-      puff.position.set(k * 2.2 - 3.3, rnd(-0.5, 0.7), rnd(-0.5, 0.5));
-      puff.scale.setScalar(rnd(5, 8));
+      puff.position.set(k * 2.4 - 4.8, rnd(-0.5, 0.8), rnd(-0.5, 0.5));
+      puff.scale.set(rnd(6, 9), rnd(4, 6), 1);
       cloud.add(puff);
     }
-    cloud.position.set(rnd(-18, 18), rnd(0, 7), rnd(-13, -9));
+    cloud.position.set(rnd(-20, 20), rnd(1.5, 7), rnd(-15, -10));
     scene.add(cloud);
     clouds.push(cloud);
   }
 
-  // Grande sphère de verre aqua posée sur l'herbe
-  const sphereMat = small
-    ? new THREE.MeshPhysicalMaterial({ color: 0xcdf3ff, transparent: true, opacity: 0.3, roughness: 0.04, iridescence: 1, clearcoat: 1 })
-    : new THREE.MeshPhysicalMaterial({ color: 0xe4f8ff, transmission: 1, thickness: 1.2, roughness: 0.04, ior: 1.25, iridescence: 1, clearcoat: 1 });
-  const bigSphere = new THREE.Mesh(new THREE.SphereGeometry(2.6, 64, 48), sphereMat);
-  scene.add(bigSphere);
+  // Étoile chromée héroïne + globe terrestre dans une bulle
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 });
+  const starGeo = spikyStarGeometry();
+  const star = new THREE.Mesh(starGeo, chrome);
+  scene.add(star);
+
+  const earthTex = canvasTex(512, 256, (g, w, h) => {
+    const ocean = g.createLinearGradient(0, 0, 0, h);
+    ocean.addColorStop(0, '#1d6fd6');
+    ocean.addColorStop(1, '#1a9be0');
+    g.fillStyle = ocean;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 45; i++) blob(g, rnd(0, w), rnd(h * 0.15, h * 0.85), rnd(14, 46), '70,160,60', 0.95);
+    for (let i = 0; i < 25; i++) blob(g, rnd(0, w), rnd(0, h), rnd(16, 40), '255,255,255', 0.4);
+  });
+  const earth = new THREE.Group();
+  earth.add(
+    new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.6 })),
+    new THREE.Mesh(new THREE.SphereGeometry(1.08, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.02, iridescence: 1, clearcoat: 1, depthWrite: false })),
+  );
+  scene.add(earth);
 
   const floaters = [];
   const add = (obj) => {
-    obj.position.set(rnd(-9, 9), rnd(-3, 5), rnd(-6, 2));
+    obj.position.set(rnd(-9, 9), rnd(-1, 5), rnd(-6, 2));
     scene.add(obj);
     floaters.push({ obj, base: obj.position.clone(), speed: rnd(0.2, 0.6), phase: rnd(0, 6.28), spin: rnd(-0.3, 0.3) });
     return obj;
   };
 
-  // Bulles irisées, certaines avec un poisson rouge à l'intérieur
+  // Bulles irisées avec poissons
   const bubbleGeo = new THREE.SphereGeometry(1, 24, 18);
   const bubbleMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.25, roughness: 0.03, iridescence: 1, clearcoat: 1, envMapIntensity: 1.8, depthWrite: false });
   const fishes = [];
   for (let i = 0; i < (small ? 12 : 22); i++) {
     const bubble = new THREE.Group();
     bubble.add(new THREE.Mesh(bubbleGeo, bubbleMat));
-    if (i < (small ? 3 : 6)) {
+    if (i < (small ? 3 : 5)) {
       const fish = makeFish();
       fish.scale.setScalar(0.28);
       bubble.add(fish);
@@ -155,60 +200,12 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     }
     add(bubble).scale.setScalar(rnd(0.3, 0.8));
   }
-
-  // Étoiles chromées pointues
-  const star = new THREE.Shape();
-  for (let i = 0; i < 8; i++) {
-    const r = i % 2 ? 0.14 : 1;
-    const a = (i * Math.PI) / 4;
-    star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  star.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.2, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.08, bevelSegments: 3 });
-  starGeo.center();
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.1 });
-  for (let i = 0; i < (small ? 4 : 7); i++) {
-    const chromeStar = new THREE.Group();
-    const a = new THREE.Mesh(starGeo, chrome);
-    const b = a.clone();
-    b.rotation.y = Math.PI / 2;
-    chromeStar.add(a, b);
-    add(chromeStar).scale.setScalar(rnd(0.4, 0.8));
-  }
-
-  // Cubes de gelée glossy et blobs aqua
+  for (let i = 0; i < (small ? 2 : 4); i++) add(new THREE.Mesh(starGeo, chrome)).scale.setScalar(rnd(0.2, 0.35));
   const jellyColors = [0xff6fc6, 0xa4f03a, 0x3cc8ff];
   const jellyGeo = new RoundedBoxGeometry(1, 1, 1, 4, 0.18);
-  for (let i = 0; i < (small ? 4 : 7); i++) {
+  for (let i = 0; i < (small ? 2 : 4); i++) {
     const jelly = new THREE.MeshPhysicalMaterial({ color: jellyColors[i % 3], transparent: true, opacity: 0.8, roughness: 0.08, clearcoat: 1, ior: 1.4, iridescence: 0.5 });
-    add(new THREE.Mesh(jellyGeo, jelly)).scale.setScalar(rnd(0.4, 0.8));
-  }
-  const blob = new THREE.IcosahedronGeometry(1, 3);
-  const bp = blob.attributes.position;
-  for (let i = 0; i < bp.count; i++) {
-    const k = 1 + 0.18 * Math.sin(bp.getX(i) * 3 + bp.getY(i) * 2) * Math.cos(bp.getZ(i) * 3);
-    bp.setXYZ(i, bp.getX(i) * k, bp.getY(i) * k, bp.getZ(i) * k);
-  }
-  blob.computeVertexNormals();
-  const blobMat = new THREE.MeshPhysicalMaterial({ color: 0x4fd2ff, transparent: true, opacity: 0.85, roughness: 0.1, iridescence: 1, clearcoat: 1 });
-  for (let i = 0; i < 4; i++) add(new THREE.Mesh(blob, blobMat)).scale.setScalar(rnd(0.3, 0.6));
-
-  // Fleurs
-  const petalGeo = new THREE.SphereGeometry(1, 16, 10).scale(0.45, 1, 0.14).translate(0, 1, 0);
-  const centerGeo = new THREE.SphereGeometry(0.18, 12, 12);
-  const centerMat = new THREE.MeshStandardMaterial({ color: 0xffe14d, roughness: 0.3 });
-  const petalColors = [0xffffff, 0xffb3d9, 0xfff08a];
-  for (let i = 0; i < (small ? 3 : 6); i++) {
-    const flower = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: petalColors[i % 3], roughness: 0.35 });
-    for (let p = 0; p < 5; p++) {
-      const petal = new THREE.Mesh(petalGeo, mat);
-      petal.rotation.z = (p * Math.PI * 2) / 5;
-      petal.scale.setScalar(0.6);
-      flower.add(petal);
-    }
-    flower.add(new THREE.Mesh(centerGeo, centerMat));
-    add(flower).scale.setScalar(rnd(0.5, 0.9));
+    add(new THREE.Mesh(jellyGeo, jelly)).scale.setScalar(rnd(0.4, 0.7));
   }
 
   // Particules lumineuses
@@ -216,7 +213,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < positions.length; i += 3) {
     positions[i] = rnd(-10, 10);
-    positions[i + 1] = rnd(-4, 6);
+    positions[i + 1] = rnd(-2, 6);
     positions[i + 2] = rnd(-6, 3);
   }
   const dustGeo = new THREE.BufferGeometry();
@@ -229,6 +226,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
   let lastMove = -1;
   let viewW = 1;
   let viewH = 1;
+  let heroK = 1;
 
   const onMove = (e) => {
     target.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1));
@@ -240,6 +238,12 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     camera.updateProjectionMatrix();
     viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - 3);
     viewW = viewH * camera.aspect;
+    heroK = Math.min(1, camera.aspect / 1.6); // recentre les objets sur écran étroit
+    const sc = Math.max(0.6, heroK);
+    star.position.set(-4.6 * heroK, 1.1, -2);
+    star.scale.setScalar(1.5 * sc);
+    earth.position.set(5.2 * heroK, 2.6, -5);
+    earth.scale.setScalar(2.2 * sc);
   };
 
   const clock = new THREE.Clock();
@@ -259,6 +263,10 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     camera.position.y += (mouse.y * 0.6 - camera.position.y) * 0.05;
     camera.lookAt(0, 0, 0);
 
+    for (let i = 0; i < wp.count; i++) wp.setY(i, Math.sin(wx[i] * 0.5 + t) * 0.1 + Math.cos(wz[i] * 0.6 + t * 0.8) * 0.08);
+    wp.needsUpdate = true;
+    waterGeo.computeVertexNormals();
+
     for (const f of floaters) {
       f.obj.position.y = f.base.y + Math.sin(t * f.speed + f.phase) * 0.5;
       f.obj.position.x = f.base.x + Math.cos(t * f.speed * 0.7 + f.phase) * 0.3;
@@ -272,10 +280,13 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     }
     for (const cloud of clouds) {
       cloud.position.x += 0.004 * speed;
-      if (cloud.position.x > 20) cloud.position.x = -20;
+      if (cloud.position.x > 22) cloud.position.x = -22;
     }
-    bigSphere.position.set(mouse.x * 0.4, -0.1 + mouse.y * 0.3, -1);
-    bigSphere.rotation.y = t * 0.1;
+    star.rotation.y = t * 0.15 + mouse.x * 0.6;
+    star.rotation.x = mouse.y * 0.35;
+    star.position.y = 1.1 + Math.sin(t * 0.5) * 0.15;
+    earth.rotation.y = t * 0.06;
+    earth.position.y = 2.6 + Math.sin(t * 0.4) * 0.12;
     dust.rotation.y = t * 0.02;
     renderer.render(scene, camera);
   };
