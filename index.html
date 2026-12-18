@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>envlly — Creative Digital Universe</title>
+<meta name="description" content="Portfolio créatif et interactif de envlly.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E✧%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="bg3d" aria-hidden="true"></canvas>
+<div id="halo" aria-hidden="true"></div>
+
+<section id="intro" aria-label="Introduction">
+  <canvas id="ascii" role="img" aria-label="Portrait ASCII généré en direct" hidden></canvas>
+  <video id="cam" class="offscreen" playsinline muted></video>
+  <header class="intro-title">
+    <p class="eyebrow">CREATIVE DIGITAL UNIVERSE</p>
+    <h1 class="logo">ENVLLY</h1>
+    <p id="greeting" class="lead">Welcome to my little digital universe.</p>
+    <p id="presence" class="lead presence" hidden><b>PRESENCE DETECTED</b><span>HELLO, WELCOME TO MY WORLD</span></p>
+  </header>
+  <div class="glass panel">
+    <p class="status"><i id="dot" class="dot"></i><span id="status" role="status">Caméra désactivée</span></p>
+    <p class="hint">La caméra ne démarre qu’après ton clic. Elle sert uniquement à détecter la présence d’un visage, dans ton navigateur : aucune image n’est envoyée ni enregistrée, et le micro reste coupé.</p>
+    <div class="row">
+      <button id="camBtn" class="btn" type="button">Activer la caméra</button>
+      <button id="stopBtn" class="btn ghost" type="button" hidden>Arrêter la caméra</button>
+      <button id="skipBtn" class="btn ghost" type="button">Continuer sans caméra</button>
+      <button id="enterBtn" class="btn cta" type="button" hidden>CONTINUER ✧</button>
+    </div>
+  </div>
+</section>
+
+<div id="site" hidden>
+  <nav class="glass nav" aria-label="Navigation principale">
+    <a href="#home">HOME</a><a href="#about">ABOUT</a><a href="#projects">PROJECTS</a><a href="#skills">SKILLS</a><a href="#contact">CONTACT</a>
+  </nav>
+  <main>
+    <section id="home" class="sec hero">
+      <div class="reveal">
+        <h2>Hi, I’m <span class="grad">envlly.</span></h2>
+        <p class="lead">I create digital experiences, interactive websites and creative projects.</p>
+        <div class="row left">
+          <a class="btn" href="#projects">Explore my projects</a>
+          <a class="btn ghost" href="https://github.com/envlly" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+      <div class="orb" aria-hidden="true"></div>
+    </section>
+
+    <section id="about" class="sec">
+      <h2 class="reveal">About</h2>
+      <div id="aboutBody" class="glass wide reveal"></div>
+    </section>
+
+    <section id="projects" class="sec">
+      <h2 class="reveal">Projects</h2>
+      <div class="controls reveal">
+        <div class="row left" role="group" aria-label="Filtrer par langage">
+          <button class="btn sm" type="button" data-filter="ALL" aria-pressed="true">ALL</button>
+          <button class="btn sm ghost" type="button" data-filter="HTML" aria-pressed="false">HTML</button>
+          <button class="btn sm ghost" type="button" data-filter="CSS" aria-pressed="false">CSS</button>
+          <button class="btn sm ghost" type="button" data-filter="JAVASCRIPT" aria-pressed="false">JAVASCRIPT</button>
+        </div>
+        <label class="sort">Tri par mise à jour
+          <select id="sortSel"><option value="desc">Plus récent d’abord</option><option value="asc">Plus ancien d’abord</option></select>
+        </label>
+      </div>
+      <p id="projStatus" role="status"></p>
+      <div id="projGrid" class="grid"></div>
+    </section>
+
+    <section id="skills" class="sec">
+      <h2 class="reveal">Skills</h2>
+      <p class="reveal">Langages détectés dans mes dépôts publics GitHub.</p>
+      <div id="skillGrid" class="skills"></div>
+    </section>
+
+    <section id="contact" class="sec">
+      <h2 class="reveal">Contact</h2>
+      <div class="glass wide reveal">
+        <p id="contactNote"></p>
+        <div id="contactLinks" class="row left">
+          <a class="btn" href="https://github.com/envlly" target="_blank" rel="noopener noreferrer">Ouvrir mon GitHub</a>
+          <button id="copyBtn" class="btn ghost" type="button">Copier le lien du profil</button>
+        </div>
+        <p id="copyMsg" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <footer>envlly ✧ made with glass &amp; light</footer>
+</div>
+</body>
+</html>
