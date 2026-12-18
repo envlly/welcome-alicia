@@ -90,7 +90,7 @@ async function onCameraClick() {
 function onPresence() {
   stopWatch = null;
   verified = true;
-  setStatus('Face detected ✧', 'ok');
+  setStatus('Face detected', 'ok');
   $('greeting').hidden = true;
   $('presence').hidden = false;
   $('ascii').hidden = false;
