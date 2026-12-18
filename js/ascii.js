@@ -1,5 +1,5 @@
 const PALETTE = ' .,:;irsXA253hMHGS#9B&@';
-const CHAR_W = 0.6; // largeur d'un caractère monospace / sa hauteur
+const CHAR_W = 0.6; // Monospace character width divided by its height.
 
 export class AsciiRenderer {
   constructor(video, canvas, cols = 90) {
@@ -7,7 +7,7 @@ export class AsciiRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.cols = cols;
-    this.sample = document.createElement('canvas'); // canvas hors écran
+    this.sample = document.createElement('canvas'); // Offscreen sampling canvas.
     this.sctx = this.sample.getContext('2d', { willReadFrequently: true });
     this.onRevealed = null;
     this.running = false;

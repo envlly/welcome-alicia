@@ -1,8 +1,8 @@
-// Fond d'écran : diaporama de tes images + bulles + lumière qui suit la souris.
-// Même API qu'avant (createScene) : main.js n'a rien à changer.
+// Background slideshow with bubbles and a light that follows the pointer.
+// Keeps the same createScene API, so main.js does not need changes.
 const SOURCES = ['assets/images/bg1.jpg', 'assets/images/bg2.jpg', 'assets/images/bg3.jpg'];
-const HOLD = 9000; // durée d'affichage d'une image (ms)
-const FADE = 2200; // durée du fondu (ms)
+const HOLD = 9000; // Image display duration in milliseconds.
+const FADE = 2200; // Crossfade duration in milliseconds.
 
 export function createScene(canvas, { reducedMotion = false } = {}) {
   const ctx = canvas.getContext('2d');
@@ -25,7 +25,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     vy: 0.015 + Math.random() * 0.04, ph: Math.random() * 6.28, z: 0.3 + Math.random(),
   }));
 
-  const mouse = { x: 0, y: 0 }; // -1..1, y vers le bas
+  const mouse = { x: 0, y: 0 }; // -1..1, y increases downward.
   const target = { x: 0, y: 0 };
   let lastMove = -1;
   let veil = 0.06;
@@ -58,7 +58,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = Math.max(1, r * 0.05);
-    ctx.strokeStyle = `hsla(${hue},90%,85%,${0.3 + 0.4 * near})`; // reflet irisé qui réagit à la lumière
+    ctx.strokeStyle = `hsla(${hue},90%,85%,${0.3 + 0.4 * near})`; // Iridescent reflection reacts to the light.
     ctx.stroke();
     ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * near})`;
     ctx.beginPath();
@@ -76,7 +76,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     prev = now;
     const t = (now - t0) * (reducedMotion ? 0.2 : 1);
 
-    // Mouvement automatique tant qu'aucun mouvement (ou sur mobile après 4 s d'inactivité)
+    // Animate automatically until pointer movement, or after 4 seconds idle on mobile.
     const idle = lastMove < 0 || (coarse && now - lastMove > 4000);
     if (idle && !reducedMotion) {
       target.x = Math.sin(t * 0.0005) * 0.6;
@@ -95,19 +95,19 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
       const cycle = HOLD + FADE;
       const k = Math.floor(t / cycle) % n;
       const local = t % cycle;
-      const ox = -mouse.x * 0.015 * W; // profondeur au déplacement de la souris
+      const ox = -mouse.x * 0.015 * W; // Parallax from pointer movement.
       const oy = -mouse.y * 0.015 * H;
       drawCover(loaded[k], 1, 1.1 + (reducedMotion ? 0 : 0.08 * (local / cycle)), ox, oy);
       if (n > 1 && local > HOLD) drawCover(loaded[(k + 1) % n], (local - HOLD) / FADE, 1.1, ox, oy);
     }
 
-    // Voile clair : plus fort dans le portfolio pour garder le texte lisible
+    // A light overlay keeps text readable over the background.
     veil += ((document.body.classList.contains('in-site') ? 0.28 : 0.06) - veil) * 0.03;
     ctx.globalAlpha = veil;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    // Lumière qui suit le curseur
+    // Light follows the pointer.
     const lx = (mouse.x * 0.5 + 0.5) * W;
     const ly = (mouse.y * 0.5 + 0.5) * H;
     const R = Math.min(W, H) * 0.35;
@@ -121,7 +121,7 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
     ctx.globalCompositeOperation = 'source-over';
 
-    // Bulles flottantes
+    // Floating bubbles.
     for (const b of bubbles) {
       if (!reducedMotion) b.y -= (b.vy * dt) / 1000;
       if (b.y < -0.1) {

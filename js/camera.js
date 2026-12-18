@@ -3,7 +3,7 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/bla
 
 let stream = null;
 
-/** Démarre la caméra frontale (vidéo seulement, jamais le micro). */
+/** Starts the front-facing camera for video only; audio is never enabled. */
 export async function startCamera(video) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
   stream = await navigator.mediaDevices.getUserMedia({
@@ -20,7 +20,7 @@ export function stopCamera(video) {
   if (video) video.srcObject = null;
 }
 
-/** Détecte seulement la présence d'un visage : aucune identification. */
+/** Detects the presence of a face without identifying anyone. */
 export async function createFaceDetector() {
   const { FilesetResolver, FaceDetector } = await import(`${MP}/vision_bundle.mjs`);
   const fileset = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
@@ -30,7 +30,7 @@ export async function createFaceDetector() {
   });
 }
 
-/** Appelle onPresence après quelques détections consécutives. Retourne une fonction d'arrêt. */
+/** Calls onPresence after consecutive detections and returns a stop function. */
 export function watchPresence(video, detector, onPresence) {
   let alive = true;
   let hits = 0;
@@ -47,7 +47,7 @@ export function watchPresence(video, detector, onPresence) {
         }
       }
     } catch (err) {
-      console.warn('Détection interrompue', err);
+      console.warn('Face detection interrupted', err);
     }
     setTimeout(check, 120);
   };

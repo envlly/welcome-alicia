@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const on = (id, type, fn) => $(id)?.addEventListener(type, fn);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- Scène 3D (fond partagé intro + portfolio) ---------- */
+/* ---------- Animated background ---------- */
 const scene = createScene($('bg3d'), { reducedMotion: reduced });
 document.body.classList.toggle('no-webgl', !scene);
 
@@ -25,11 +25,11 @@ window.addEventListener('pointerup', restoreHalo);
 window.addEventListener('pointercancel', restoreHalo);
 window.addEventListener('blur', restoreHalo);
 
-/* ---------- Intro : caméra → présence → ASCII → continuer ---------- */
+/* ---------- Intro: camera → presence → ASCII → continue ---------- */
 let ascii = null;
 let stopWatch = null;
 let detector = null;
-let verified = false; // vrai seulement après une détection de visage
+let verified = false; // Set only after a face is detected.
 
 function setStatus(text, state) {
   $('status').textContent = text;
@@ -56,32 +56,32 @@ function haltCamera() {
 
 async function onCameraClick() {
   $('camBtn').disabled = true;
-  setStatus('Demande d’autorisation…', 'wait');
+  setStatus('Requesting camera permission…', 'wait');
   try {
     await startCamera($('cam'));
   } catch (err) {
     const denied = err?.name === 'NotAllowedError';
     setStatus(denied
-      ? 'Autorisation refusée : la caméra est nécessaire pour entrer. Autorise-la dans les réglages du navigateur, puis réessaie.'
-      : 'Caméra indisponible : utilise un navigateur récent, en HTTPS ou sur localhost, avec une caméra branchée.', 'error');
-    $('camBtn').textContent = 'Réessayer';
+      ? 'Camera permission denied. Allow camera access in your browser settings, then try again.'
+      : 'Camera unavailable. Use a recent browser over HTTPS or localhost and make sure a camera is connected.', 'error');
+    $('camBtn').textContent = 'Try again';
     $('camBtn').disabled = false;
     return;
   }
   $('camBtn').hidden = true;
   $('camBtn').disabled = false;
   $('stopBtn').hidden = false;
-  setStatus('Caméra activée : recherche d’une présence…', 'on');
+  setStatus('Camera is on: looking for a face…', 'on');
   try {
     detector = detector ?? (await createFaceDetector());
   } catch (err) {
-    console.warn('Détecteur indisponible', err);
+    console.warn('Face detector unavailable', err);
     detector = null;
     haltCamera();
     $('stopBtn').hidden = true;
     $('camBtn').hidden = false;
-    $('camBtn').textContent = 'Réessayer';
-    setStatus('Le modèle de détection n’a pas pu se charger : vérifie ta connexion, puis réessaie.', 'error');
+    $('camBtn').textContent = 'Try again';
+    setStatus('The face detector could not be loaded. Check your connection, then try again.', 'error');
     return;
   }
   stopWatch = watchPresence($('cam'), detector, onPresence);
@@ -90,7 +90,7 @@ async function onCameraClick() {
 function onPresence() {
   stopWatch = null;
   verified = true;
-  setStatus('Présence détectée ✧', 'ok');
+  setStatus('Face detected ✧', 'ok');
   $('greeting').hidden = true;
   $('presence').hidden = false;
   $('ascii').hidden = false;
@@ -104,7 +104,7 @@ function onStopClick() {
   haltCamera();
   $('stopBtn').hidden = true;
   $('camBtn').hidden = false;
-  setStatus('Caméra arrêtée', 'wait');
+  setStatus('Camera stopped', 'wait');
 }
 
 function enterSite() {

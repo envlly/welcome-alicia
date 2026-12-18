@@ -1,18 +1,18 @@
-# envlly — Creative Digital Universe
+# Alicia — Welcome
 
-Page d’accueil interactive avec un fond 3D, une introduction caméra et un seul écran de bienvenue.
+An interactive welcome page with an animated image background and a camera-based introduction.
 
-## Lancer dans VS Code
-Les modules ES6 exigent un serveur HTTP (pas de double-clic sur `index.html`).
-1. Installe l’extension **Live Server**.
-2. Clic droit sur `index.html` → **Open with Live Server**.
-3. La caméra fonctionne sur `localhost` et en HTTPS (donc sur GitHub Pages).
+## Run locally in VS Code
+ES modules require an HTTP server; do not open `index.html` directly from disk.
+1. Install the **Live Server** extension.
+2. Right-click `index.html` and select **Open with Live Server**.
+3. Camera access works on `localhost` and over HTTPS, including GitHub Pages.
 
-## Publier sur GitHub Pages
-Dans les paramètres GitHub du dépôt, sélectionne **Settings → Pages → Deploy from a branch → main / (root)**. Le site utilise des chemins relatifs.
+## Publish with GitHub Pages
+In the repository settings, select **Settings → Pages → Deploy from a branch → main / (root)**. The site uses relative paths.
 
-## Confidentialité
-La caméra ne démarre qu’après un clic. Elle sert uniquement à détecter une présence dans le navigateur : aucune image n’est envoyée ni enregistrée, et le micro reste coupé.
+## Privacy
+The camera starts only after a click and is used only to detect a face in the browser. No images are sent or stored, and the microphone stays off.
 
-## Dépendances (CDN)
-Three.js 0.160.0 et MediaPipe Tasks Vision 0.10.14 (jsDelivr), modèle BlazeFace (Google Storage).
+## CDN dependencies
+MediaPipe Tasks Vision 0.10.14 and the BlazeFace model are loaded from jsDelivr and Google Storage.

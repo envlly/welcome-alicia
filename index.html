@@ -1,35 +1,33 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>envlly — Creative Digital Universe</title>
-<meta name="description" content="Bienvenue dans l’univers numérique d’envlly.">
+<title>Welcome — Alicia</title>
+<meta name="description" content="Welcome to Alicia's world.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E✧%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
 <canvas id="bg3d" aria-hidden="true"></canvas>
 <div id="halo" aria-hidden="true"></div>
 
-<section id="intro" aria-label="Introduction">
-  <canvas id="ascii" role="img" aria-label="Portrait ASCII généré en direct" hidden></canvas>
+<section id="intro" aria-label="Welcome">
+  <canvas id="ascii" role="img" aria-label="Live ASCII portrait" hidden></canvas>
   <video id="cam" class="offscreen" playsinline muted></video>
   <header class="intro-title">
-    <p class="eyebrow">CREATIVE DIGITAL UNIVERSE</p>
     <h1 class="logo">ENVLLY</h1>
-    <p id="greeting" class="lead">Welcome to my little digital universe.</p>
+    <p id="greeting" class="lead">Welcome</p>
     <p id="presence" class="lead presence" hidden><b>PRESENCE DETECTED</b><span>HELLO, WELCOME TO MY WORLD</span></p>
   </header>
   <div class="glass panel">
-    <p class="status"><i id="dot" class="dot"></i><span id="status" role="status">Caméra désactivée</span></p>
-    <p class="hint">La caméra est nécessaire pour entrer : elle ne démarre qu’après ton clic et sert uniquement à détecter la présence d’un visage, dans ton navigateur. Aucune image n’est envoyée ni enregistrée, et le micro reste coupé.</p>
+    <p class="status"><i id="dot" class="dot"></i><span id="status" role="status">Camera is off</span></p>
+    <p class="hint">Camera access is required to continue. It only starts after you click and is used to detect a face in your browser. No images are sent or stored, and your microphone stays off.</p>
     <div class="row">
-      <button id="camBtn" class="btn" type="button">Activer la caméra</button>
-      <button id="stopBtn" class="btn ghost" type="button" hidden>Arrêter la caméra</button>
-      <button id="enterBtn" class="btn cta" type="button" hidden>CONTINUER ✧</button>
+      <button id="camBtn" class="btn" type="button">Enable camera</button>
+      <button id="stopBtn" class="btn ghost" type="button" hidden>Stop camera</button>
+      <button id="enterBtn" class="btn cta" type="button" hidden>CONTINUE ✧</button>
     </div>
   </div>
 </section>
