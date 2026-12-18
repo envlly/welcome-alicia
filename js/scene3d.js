@@ -93,12 +93,14 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     if (loaded.length) {
       const n = reducedMotion ? 1 : loaded.length;
       const cycle = HOLD + FADE;
-      const k = Math.floor(t / cycle) % n;
-      const local = t % cycle;
+      const frameIndex = Number.isFinite(t) ? Math.floor(t / cycle) : 0;
+      const k = ((frameIndex % n) + n) % n;
+      const local = Number.isFinite(t) ? t % cycle : 0;
       const ox = -mouse.x * 0.015 * W; // Parallax from pointer movement.
       const oy = -mouse.y * 0.015 * H;
-      drawCover(loaded[k], 1, 1.1 + (reducedMotion ? 0 : 0.08 * (local / cycle)), ox, oy);
-      if (n > 1 && local > HOLD) drawCover(loaded[(k + 1) % n], (local - HOLD) / FADE, 1.1, ox, oy);
+      drawCover(loaded[k] || loaded[0], 1, 1.1 + (reducedMotion ? 0 : 0.08 * (local / cycle)), ox, oy);
+      const next = loaded[(k + 1) % n];
+      if (n > 1 && local > HOLD && next) drawCover(next, (local - HOLD) / FADE, 1.1, ox, oy);
     }
 
     // A light overlay keeps text readable over the background.
